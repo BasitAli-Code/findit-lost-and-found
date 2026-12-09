@@ -1,0 +1,62 @@
+# Virtual Environments
+venv/
+env/
+.venv/
+ENV/
+
+# Environment Variables and Secrets
+.env
+.env.*
+!.env.example
+
+# Python Cache Files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python Build Files
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing and Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IDE and Editors
+.vscode/
+.idea/
+
+# OS Generated Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+logs/
+
+# Model Cache and Downloaded Models
+.cache/
+.cache/huggingface/
+models/
+
+# Temporary Files
+*.tmp
+*.bak
+*.swp
+
+# Database Files
+*.sqlite3
+*.db
+
+# Python Package Manager
+pip-wheel-metadata/
+Pipfile.lock
+poetry.lock
