@@ -1,3 +1,4 @@
+
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -16,46 +17,78 @@ found_reports = df[df["report_type"] == "found"].copy()
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
 
-# 4. Generate embeddings for found reports
+# 4. Generate embeddings for existing reports
+lost_embeddings = model.encode(
+    lost_reports["description"].tolist(),
+    show_progress_bar=True
+)
+
 found_embeddings = model.encode(
     found_reports["description"].tolist(),
     show_progress_bar=True
 )
 
 
-# 5. Generate embeddings for lost reports
-lost_embeddings = model.encode(
-    lost_reports["description"].tolist(),
-    show_progress_bar=True
-)
+# 5. Function to find matching reports
+def find_matches(user_description, report_type):
 
+    # Generate embedding for user input
+    user_embedding = model.encode([user_description])
 
-# 6. Calculate similarity between all lost and found reports
-similarity_matrix = cosine_similarity(
-    lost_embeddings,
-    found_embeddings
-)
+    # Select opposite category
+    if report_type == "found":
+        target_reports = lost_reports
+        target_embeddings = lost_embeddings
 
+    elif report_type == "lost":
+        target_reports = found_reports
+        target_embeddings = found_embeddings
 
-# 7. Display top 5 matches for each lost report
-for i, (_, lost_report) in enumerate(lost_reports.iterrows()):
+    else:
+        print("Invalid report type!")
+        return
 
-    scores = similarity_matrix[i]
+    # Calculate cosine similarity
+    scores = cosine_similarity(
+        user_embedding,
+        target_embeddings
+    )[0]
 
-    top_indices = scores.argsort()[::-1][:5]
+    # Get top 3 matching reports
+    top_indices = scores.argsort()[::-1][:3]
 
     print("\n" + "=" * 60)
-    print("Lost Report:", lost_report["report_id"])
-    print("Item:", lost_report["item_name"])
-    print("Description:", lost_report["description"])
+    print("TOP 3 MATCHING REPORTS")
+    print("=" * 60)
 
-    print("\nTop 5 Potential Matches:")
+    for rank, index in enumerate(top_indices, start=1):
 
-    for index in top_indices:
+        report = target_reports.iloc[index]
 
-        found_report = found_reports.iloc[index]
+        print(f"\nMatch #{rank}")
+        print("-" * 40)
 
-        print("\nFound Report:", found_report["report_id"])
-        print("Item:", found_report["item_name"])
-        print("Description:", found_report["description"])
+        print("Report ID:", report["report_id"])
+        print("Item:", report["item_name"])
+        print("Description:", report["description"])
+        print("Location:", report["location"])
+        print("Color:", report["color"])
+
         print("Similarity Score:", round(scores[index], 4))
+
+
+# 6. Take input from user
+report_type = input(
+    "Enter report type (lost/found): "
+).strip().lower()
+
+user_description = input(
+    "Enter item description: "
+).strip()
+
+
+# 7. Find matching reports
+if user_description:
+    find_matches(user_description, report_type)
+else:
+    print("Please enter a valid description.")
