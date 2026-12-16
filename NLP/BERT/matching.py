@@ -1,11 +1,13 @@
 
+from pathlib import Path
+
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
 
 # 1. Load dataset
-df = pd.read_csv("../../dataset/lost_found_reports.csv")
+df = pd.read_csv(Path(__file__).resolve().parents[2] / "Dataset" / "lost_found_reports.csv")
 
 
 # 2. Separate lost and found reports
@@ -31,6 +33,7 @@ found_embeddings = model.encode(
 
 # 5. Function to find matching reports
 def find_matches(user_description, report_type):
+    """Return all opposite-type reports with cosine scores in dataset order."""
 
     # Generate embedding for user input
     user_embedding = model.encode([user_description])
@@ -48,47 +51,27 @@ def find_matches(user_description, report_type):
         print("Invalid report type!")
         return
 
+    results = target_reports.copy()
+    if results.empty:
+        results["similarity_score"] = pd.Series(dtype=float)
+        return results
+
     # Calculate cosine similarity
     scores = cosine_similarity(
         user_embedding,
         target_embeddings
     )[0]
 
-    # Get top 3 matching reports
-    top_indices = scores.argsort()[::-1][:3]
-
-    print("\n" + "=" * 60)
-    print("TOP 3 MATCHING REPORTS")
-    print("=" * 60)
-
-    for rank, index in enumerate(top_indices, start=1):
-
-        report = target_reports.iloc[index]
-
-        print(f"\nMatch #{rank}")
-        print("-" * 40)
-
-        print("Report ID:", report["report_id"])
-        print("Item:", report["item_name"])
-        print("Description:", report["description"])
-        print("Location:", report["location"])
-        print("Color:", report["color"])
-
-        print("Similarity Score:", round(scores[index], 4))
+    results["similarity_score"] = scores
+    return results
 
 
-# 6. Take input from user
-report_type = input(
-    "Enter report type (lost/found): "
-).strip().lower()
-
-user_description = input(
-    "Enter item description: "
-).strip()
-
-
-# 7. Find matching reports
-if user_description:
-    find_matches(user_description, report_type)
-else:
-    print("Please enter a valid description.")
+if __name__ == "__main__":
+    report_type = input("Enter report type (lost/found): ").strip().lower()
+    user_description = input("Enter item description: ").strip()
+    if user_description:
+        matches = find_matches(user_description, report_type)
+        if matches is not None:
+            print(matches[["report_id", "similarity_score"]].to_string(index=False))
+    else:
+        print("Please enter a valid description.")
