@@ -4,67 +4,59 @@ from sklearn.metrics.pairwise import cosine_similarity
 from vectorizer import build_tfidf_matrix
 
 
-def find_matches(lost_report_id):
+def find_matches(user_description, report_type):
+    """Return all opposite-type reports with cosine scores in dataset order."""
 
     # Build TF-IDF matrix
     reports, vectorizer, tfidf_matrix = build_tfidf_matrix()
 
-    # Find the lost report
-    lost_report = reports[
-        reports["report_id"] == lost_report_id
-    ]
+    # Clean and transform user description using the same TF-IDF vectorizer
+    from preprocessing import clean_text
 
-    if lost_report.empty:
-        raise ValueError("Lost report ID not found.")
+    cleaned_description = clean_text(user_description)
+    user_vector = vectorizer.transform([cleaned_description])
 
-    if lost_report.iloc[0]["report_type"] != "lost":
-        raise ValueError("Provided report is not a lost report.")
+    # Select opposite category
+    if report_type == "found":
+        target_reports = reports[reports["report_type"] == "lost"]
 
-    # Get the lost report's vector
-    lost_index = lost_report.index[0]
-    lost_vector = tfidf_matrix[lost_index]
+    elif report_type == "lost":
+        target_reports = reports[reports["report_type"] == "found"]
 
-    # Select all found reports
-    found_reports = reports[
-        reports["report_type"] == "found"
-    ]
+    else:
+        print("Invalid report type!")
+        return
 
-    # Get their TF-IDF vectors
-    found_indices = found_reports.index
-    found_vectors = tfidf_matrix[found_indices]
+    # Get target report vectors
+    target_indices = target_reports.index
+    target_vectors = tfidf_matrix[target_indices]
 
-    # Calculate similarity against all found reports
+    # Calculate cosine similarity
     scores = cosine_similarity(
-        lost_vector, found_vectors
-    ).flatten()
+        user_vector,
+        target_vectors
+    )[0]
 
-    # Attach scores to found reports
-    results = found_reports[
-        ["report_id", "item_name", "description", "location"]
-    ].copy()
-
+    # Attach similarity scores
+    results = target_reports.copy()
     results["similarity_score"] = scores
 
-    # Sort all reports by similarity score
-    results = results.sort_values(
-        by="similarity_score",
-        ascending=False
-    )
-
-    # Return all similarity scores
     return results
 
 
 if __name__ == "__main__":
 
-    lost_report_id = input("Enter Lost Report ID: ").strip().upper()
+    report_type = input("Enter report type (lost/found): ").strip().lower()
+    user_description = input("Enter item description: ").strip()
 
-    matches = find_matches(lost_report_id)
+    if user_description:
+        matches = find_matches(user_description, report_type)
 
-    print(f"\nSimilarity scores for {lost_report_id}:\n")
-
-    print(
-        matches[
-            ["report_id", "similarity_score"]
-        ].to_string(index=False)
-    )
+        if matches is not None:
+            print(
+                matches[
+                    ["report_id", "similarity_score"]
+                ].to_string(index=False)
+            )
+    else:
+        print("Please enter a valid description.")
