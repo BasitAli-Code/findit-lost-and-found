@@ -4,7 +4,7 @@ import pandas as pd
 
 from sklearn.feature_extraction.text import TfidfVectorizer
 
-from preprocessing import prepare_report_text
+from TF_IDF.preprocessing import prepare_report_text
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
