@@ -6,7 +6,9 @@ def find_matches(user_description, report_type):
     tfidf_results = find_tfidf_matches(user_description, report_type)
     bert_results = find_bert_matches(user_description, report_type)
 
-    if tfidf_results is None or bert_results is None:
+    if bert_results is None or bert_results.empty:
+        return None
+    if tfidf_results is None or tfidf_results.empty:
         return None
 
     results = tfidf_results.merge(
