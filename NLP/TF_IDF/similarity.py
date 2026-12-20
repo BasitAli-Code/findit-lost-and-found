@@ -1,7 +1,7 @@
 
 from sklearn.metrics.pairwise import cosine_similarity
 
-from vectorizer import build_tfidf_matrix
+from NLP.TF_IDF.vectorizer import build_tfidf_matrix
 
 
 def calculate_similarity(lost_report_id, found_report_id):
