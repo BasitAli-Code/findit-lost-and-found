@@ -1,5 +1,5 @@
-from TF_IDF.matching import find_matches as find_tfidf_matches
-from BERT.matching import find_matches as find_bert_matches
+from NLP.TF_IDF.matching import find_matches as find_tfidf_matches
+from NLP.BERT.matching import find_matches as find_bert_matches
 
 
 def find_matches(user_description, report_type):
