@@ -1,7 +1,7 @@
 
 from sklearn.metrics.pairwise import cosine_similarity
 
-from TF_IDF.vectorizer import build_tfidf_matrix
+from NLP.TF_IDF.vectorizer import build_tfidf_matrix
 
 
 def find_matches(user_description, report_type):
@@ -11,7 +11,7 @@ def find_matches(user_description, report_type):
     reports, vectorizer, tfidf_matrix = build_tfidf_matrix()
 
     # Clean and transform user description using the same TF-IDF vectorizer
-    from TF_IDF.preprocessing import clean_text
+    from NLP.TF_IDF.preprocessing import clean_text
 
     cleaned_description = clean_text(user_description)
     user_vector = vectorizer.transform([cleaned_description])
