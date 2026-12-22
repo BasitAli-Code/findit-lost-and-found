@@ -60,3 +60,25 @@ models/
 pip-wheel-metadata/
 Pipfile.lock
 poetry.lock
+
+# Node.js Dependencies
+node_modules/
+
+# Node.js Logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Vite Cache
+.vite/
+
+# Frontend Build Output
+# dist/ is already ignored above
+
+# Test Coverage
+coverage/
+
+# Optional Deployment and Build Caches
+.vercel/
+.netlify/
+.turbo/
