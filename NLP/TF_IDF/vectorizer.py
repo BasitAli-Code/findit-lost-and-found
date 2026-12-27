@@ -11,10 +11,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATASET_PATH = PROJECT_ROOT / "Dataset" / "lost_found_reports.csv"
 
 
-def build_tfidf_matrix():
+def build_tfidf_matrix(reports=None):
 
-    # Load reports
-    reports = pd.read_csv(DATASET_PATH)
+    if reports is None:
+        reports = pd.read_csv(DATASET_PATH)
+    reports = reports.reset_index(drop=True).fillna('')
 
     # Prepare text for every report
     reports["prepared_text"] = reports.apply(
