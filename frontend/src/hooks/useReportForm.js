@@ -53,6 +53,7 @@ function validate(fields) {
 export default function useReportForm(submitFn) {
   const [fields, setFields] = useState(INITIAL_FIELDS)
   const [images, setImages] = useState([])
+  const [uploading, setUploading] = useState(false)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('idle') // 'idle' | 'loading' | 'success' | 'error'
   const [result, setResult] = useState(null)   // { reportId, matches }
@@ -69,6 +70,7 @@ export default function useReportForm(submitFn) {
 
   async function handleSubmit(e) {
     e.preventDefault()
+    if (uploading || status === 'loading') return
 
     const validationErrors = validate(fields)
     if (Object.keys(validationErrors).length > 0) {
@@ -80,7 +82,7 @@ export default function useReportForm(submitFn) {
     setServerError('')
 
     try {
-      const data = await submitFn(fields, images)
+      const data = await submitFn({ ...fields, photos: JSON.stringify(images) })
       setResult(data)
       setStatus('success')
     } catch (err) {
@@ -90,8 +92,8 @@ export default function useReportForm(submitFn) {
   }
 
   function resetForm() {
-    setFields(INITIAL_FIELDS)
     setImages([])
+    setFields(INITIAL_FIELDS)
     setErrors({})
     setStatus('idle')
     setResult(null)
@@ -100,8 +102,7 @@ export default function useReportForm(submitFn) {
 
   return {
     fields,
-    images,
-    setImages,
+    images, setImages, uploading, setUploading,
     errors,
     status,
     result,
