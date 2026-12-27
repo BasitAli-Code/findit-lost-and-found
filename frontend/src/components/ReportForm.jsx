@@ -7,8 +7,6 @@
  * Props:
  *   type         – 'lost' | 'found'  (controls heading colour and label)
  *   fields       – current field values
- *   images       – current File array
- *   setImages    – updater for images
  *   errors       – validation error map
  *   status       – 'idle' | 'loading' | 'success' | 'error'
  *   serverError  – string from API error
@@ -18,8 +16,8 @@
  *   resetForm    – clears everything and returns to idle
  */
 
-import FormField, { inputClass, selectClass, textareaClass } from './FormField'
 import ImageUpload from './ImageUpload'
+import FormField, { inputClass, selectClass, textareaClass } from './FormField'
 import MatchCard from './MatchCard'
 import StatusMessage from './StatusMessage'
 
@@ -57,18 +55,16 @@ const LOCATIONS = [
 export default function ReportForm({
   type,
   fields,
-  images,
-  setImages,
   errors,
   status,
   serverError,
   result,
+  images, setImages, uploading, setUploading,
   handleChange,
   handleSubmit,
   resetForm,
 }) {
   const isLost = type === 'lost'
-  const accentColor = isLost ? 'text-red-600' : 'text-green-600'
   const buttonColor = isLost
     ? 'bg-red-600 hover:bg-red-700 focus:ring-red-500'
     : 'bg-green-600 hover:bg-green-700 focus:ring-green-500'
@@ -85,7 +81,7 @@ export default function ReportForm({
           </p>
           <div className="mt-3 flex items-center gap-3">
             <span className="text-xs text-green-600 font-medium">Report ID:</span>
-            <code className="bg-white border border-green-200 rounded px-3 py-1 text-green-800 font-mono text-sm font-semibold tracking-wide">
+            <code className="min-w-0 break-all bg-white border border-green-200 rounded px-3 py-1 text-green-800 font-mono text-sm font-semibold tracking-wide">
               {result.reportId}
             </code>
           </div>
@@ -106,7 +102,7 @@ export default function ReportForm({
               ))}
             </div>
           </div>
-        ) : (
+        ) : isLost ? null : (
           <div className="border border-gray-200 rounded-xl p-5 text-center text-sm text-gray-500">
             No matches found right now. New reports are added every day — check back later
             using your report ID.
@@ -275,8 +271,8 @@ export default function ReportForm({
           />
         </FormField>
 
-        {/* Images */}
-        <ImageUpload images={images} onChange={setImages} />
+        <ImageUpload images={images} onChange={setImages} uploading={uploading}
+          setUploading={setUploading} disabled={status === 'loading'} />
 
         {/* Server error */}
         {status === 'error' && (
@@ -286,7 +282,7 @@ export default function ReportForm({
         {/* Submit */}
         <button
           type="submit"
-          disabled={status === 'loading'}
+          disabled={uploading || status === 'loading'}
           className={`w-full py-2.5 px-4 rounded-lg text-white text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed ${buttonColor}`}
         >
           {status === 'loading' ? (
