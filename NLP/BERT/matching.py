@@ -1,68 +1,63 @@
-
+from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
 
-
-# 1. Load dataset
-df = pd.read_csv(Path(__file__).resolve().parents[2] / "Dataset" / "lost_found_reports.csv")
+DATASET = Path(__file__).resolve().parents[2] / "Dataset" / "lost_found_reports.csv"
 
 
-# 2. Separate lost and found reports
-lost_reports = df[df["report_type"] == "lost"].copy()
-found_reports = df[df["report_type"] == "found"].copy()
+def prepare_bert_text(report):
+    """Keep the original sentence and append only available report details."""
+    if isinstance(report, str):
+        return " ".join(report.split())
+
+    labels = {
+        "description": "",
+        "item_name": "The item is ",
+        "item_category": "The category is ",
+        "color": "The color is ",
+        "brand_or_material": "The brand or material is ",
+        "distinctive_features": "Distinctive features include ",
+        "location": "The location is ",
+    }
+    sentences = []
+    for field, label in labels.items():
+        value = report.get(field)
+        if pd.isna(value):
+            continue
+        text = " ".join(str(value).split())
+        if text:
+            sentences.append(label + text + ("" if text.endswith((".", "!", "?")) else "."))
+    return " ".join(sentences)
 
 
-# 3. Load Sentence-BERT model
-model = SentenceTransformer("all-MiniLM-L6-v2")
+@lru_cache(maxsize=1)
+def get_model():
+    from sentence_transformers import SentenceTransformer
+    return SentenceTransformer("all-MiniLM-L6-v2")
 
 
-# 4. Generate embeddings for existing reports
-lost_embeddings = model.encode(
-    lost_reports["description"].tolist(),
-    show_progress_bar=True
-)
-
-found_embeddings = model.encode(
-    found_reports["description"].tolist(),
-    show_progress_bar=True
-)
+@lru_cache(maxsize=2)
+def encode_candidates(texts):
+    # Reuse embeddings only while the ordered candidate texts are unchanged.
+    return get_model().encode(list(texts), show_progress_bar=False)
 
 
-# 5. Function to find matching reports
-def find_matches(user_description, report_type):
-    """Return all opposite-type reports with cosine scores in dataset order."""
-
-    # Generate embedding for user input
-    user_embedding = model.encode([user_description])
-
-    # Select opposite category
-    if report_type == "found":
-        target_reports = lost_reports
-        target_embeddings = lost_embeddings
-
-    elif report_type == "lost":
-        target_reports = found_reports
-        target_embeddings = found_embeddings
-
-    else:
-        print("Invalid report type!")
-        return
-
-    results = target_reports.copy()
+def find_matches(user_description, report_type, reports=None):
+    """Accept a raw query or a report with its original description."""
+    if report_type not in ("lost", "found"):
+        return None
+    if reports is None:
+        reports = pd.read_csv(DATASET)
+    opposite = "found" if report_type == "lost" else "lost"
+    results = reports[reports["report_type"] == opposite].copy()
     if results.empty:
-        results["similarity_score"] = pd.Series(dtype=float)
-        return results
+        return results.assign(similarity_score=0.0)
 
-    # Calculate cosine similarity
-    scores = cosine_similarity(
-        user_embedding,
-        target_embeddings
-    )[0]
-
-    results["similarity_score"] = scores
+    texts = tuple(results.apply(prepare_bert_text, axis=1))
+    query = get_model().encode([prepare_bert_text(user_description)])
+    results["similarity_score"] = cosine_similarity(query, encode_candidates(texts))[0]
     return results
 
 
