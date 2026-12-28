@@ -1,10 +1,7 @@
 from functools import lru_cache
-from pathlib import Path
 
 import pandas as pd
 from sklearn.metrics.pairwise import cosine_similarity
-
-DATASET = Path(__file__).resolve().parents[2] / "Dataset" / "lost_found_reports.csv"
 
 
 def prepare_bert_text(report):
@@ -49,7 +46,8 @@ def find_matches(user_description, report_type, reports=None):
     if report_type not in ("lost", "found"):
         return None
     if reports is None:
-        reports = pd.read_csv(DATASET)
+        from NLP.db_reports import load_candidates
+        reports = load_candidates(report_type)
     opposite = "found" if report_type == "lost" else "lost"
     results = reports[reports["report_type"] == opposite].copy()
     if results.empty:
@@ -62,6 +60,12 @@ def find_matches(user_description, report_type, reports=None):
 
 
 if __name__ == "__main__":
+    if not __package__:
+        import sys
+        from pathlib import Path
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
     report_type = input("Enter report type (lost/found): ").strip().lower()
     user_description = input("Enter item description: ").strip()
     if user_description:
