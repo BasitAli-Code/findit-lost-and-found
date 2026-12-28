@@ -1,5 +1,6 @@
 import hashlib
 import json
+from math import isclose
 from unittest.mock import patch
 import sqlite3
 from contextlib import contextmanager
@@ -54,9 +55,13 @@ def test_reports():
         assert client.get(f"/api/reports/{lost.lower()}").json()["report_id"] == lost
         found = client.post("/api/reports/found", data=data).json()
         assert found["matches"][0]["report_id"] == lost
+        assert isclose(found["matches"][0]["similarity_score_bert"], 1, abs_tol=1e-5)
         result = client.post("/api/match", json={"reportId": lost.lower()}).json()
         assert result["matches"][0]["report_id"] == found["reportId"]
         assert result["matches"][0]["image_urls"] == []
+        match = result["matches"][0]
+        assert isclose(match["similarity_score"],
+                       (match["similarity_score_bert"] + match["similarity_score_tfidf"]) / 2)
         with patch.dict("os.environ", CLOUDINARY_CLOUD_NAME="demo",
                         CLOUDINARY_API_KEY="test", CLOUDINARY_API_SECRET="secret"):
             photos = []

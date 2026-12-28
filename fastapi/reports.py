@@ -5,8 +5,8 @@ import pandas as pd
 from pydantic import BaseModel
 from psycopg.rows import dict_row
 
-from NLP.TF_IDF.matching import find_matches
-from NLP.TF_IDF.preprocessing import clean_text, prepare_report_text
+from NLP.Hybrid.hybird_matcher import find_matches
+from NLP.TF_IDF.preprocessing import clean_text
 from datetime import date as Date
 from uuid import uuid4
 
@@ -99,9 +99,12 @@ def match_report(db, report):
     if not candidates:
         return []
 
-    query = prepare_report_text({k: v or "" for k, v in report.items()})
-    scores = find_matches(query, report["report_type"], pd.DataFrame(candidates))
-    best = scores[scores.similarity_score >= 0.35].nlargest(5, "similarity_score")
+    scores = find_matches(report, report["report_type"], pd.DataFrame(candidates))
+    if scores is None:
+        return []
+    best = scores[scores.hybrid_score >= 0.35].head(5).rename(
+        columns={"hybrid_score": "similarity_score"}
+    )
     return [public_report(row) for row in best.to_dict("records")]
 
 

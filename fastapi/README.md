@@ -17,7 +17,12 @@ Run local checks from the repository root in PowerShell with the virtual environ
     $env:PYTHONPATH = (Get-Location).Path
     python fastapi/test_reports.py
 
-POST /api/reports/lost and /api/reports/found take form fields. GET /api/reports/{id} returns the report. POST /api/match accepts JSON like {"reportId":"L001"}. Matching uses the five highest opposite-type TF-IDF scores at or above 0.35. This threshold is a starting point. Match results include phone numbers and the endpoints have no authentication. Restrict access before using real contact information publicly.
+POST /api/reports/lost and /api/reports/found take form fields. GET /api/reports/{id} returns the report. POST /api/match accepts JSON like {"reportId":"L001"}. Both submission and lookup score opposite-type database reports with TF-IDF and MiniLM. The API returns up to five matches with an equal-weight average of at least 0.35 in similarity_score. The component scores are similarity_score_tfidf and similarity_score_bert. The threshold is a starting point. Match results include phone numbers and the endpoints have no authentication. Restrict access before using real contact information publicly.
+
+The first search with candidates may download all-MiniLM-L6-v2. To run a standalone database search from the repository root, use either command.
+
+    python -m NLP.BERT.matching
+    python -m NLP.Hybrid.hybird_matcher
 
 ## Optional Cloudinary photos
 
